@@ -18,11 +18,13 @@ import {
   listAdminExpenses,
   listCurrentPeriodOrders,
   openRegister,
-  updateOrder
+  updateOrder,
+  getCourierCashSummary
 } from "../joker.api";
 import { printCashRegisterCloseTicket } from "../services/joker.print";
 import { isPersistedComboComponentLine, JOKER_PAYMENT_METHOD_LABELS } from "../joker.types";
 import type {
+  JokerCourierCashSummary,
   JokerAdminExpense,
   JokerClient,
   JokerCourier,
@@ -125,6 +127,32 @@ export function PanelScreen({ products, couriers, clients, onAccountEntryRegiste
 
     return () => window.clearInterval(intervalId);
   }, []);
+
+  // Pagos del mostrador (03/12/2026): solo para ver, en otro color. Son los
+  // "gasto" de la caja de Mostrador que carga el usuario desde su panel.
+  // Cada 5 s y en pausa con la pantalla oculta (cuidar el consumo de Render).
+  const mostradorCourierId = couriers.find((courier) => courier.isCounter)?.id ?? null;
+  const [mostradorSummary, setMostradorSummary] = useState<JokerCourierCashSummary | null>(null);
+  useEffect(() => {
+    if (!mostradorCourierId) return;
+    const courierId = mostradorCourierId;
+    let cancelled = false;
+    function loadMostrador() {
+      if (document.hidden) return;
+      getCourierCashSummary(courierId)
+        .then((summary) => {
+          if (!cancelled) setMostradorSummary(summary);
+        })
+        .catch(() => undefined);
+    }
+    loadMostrador();
+    const intervalId = window.setInterval(loadMostrador, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [mostradorCourierId]);
+  const mostradorPayments = (mostradorSummary?.movements ?? []).filter((movement) => movement.type === "gasto");
 
   async function loadAdminExpenses() {
     try {
@@ -799,6 +827,34 @@ export function PanelScreen({ products, couriers, clients, onAccountEntryRegiste
           </>
         ) : (
           <p className="joker-empty-state">Todavia no cargaste gastos en este turno.</p>
+        )}
+      </section>
+
+      <section className="joker-panel joker-panel--mostrador-pagos">
+        <div className="joker-panel__heading">
+          <p className="joker-eyebrow">Mostrador · solo lectura</p>
+          <h2>Pagos del mostrador</h2>
+        </div>
+        <p className="joker-order-item__excluded">Lo que pagó el mostrador de su caja. Es distinto de tus gastos de arriba.</p>
+        {mostradorPayments.length ? (
+          <>
+            <ul className="joker-order-list">
+              {mostradorPayments.map((movement) => (
+                <li key={movement.id} className="joker-order-item joker-order-item--flat">
+                  <span>
+                    🧾 {movement.description || "Pago"} · {formatDateTime(movement.createdAt)}
+                  </span>
+                  <span className="joker-order-item__excluded">{formatPrice(movement.amount)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="joker-stat-tile">
+              <span className="joker-stat-tile__label">Total pagos del mostrador</span>
+              <strong className="joker-stat-tile__value">{formatPrice(mostradorSummary?.expensesTotal ?? 0)}</strong>
+            </div>
+          </>
+        ) : (
+          <p className="joker-empty-state">El mostrador todavia no registró pagos en este turno.</p>
         )}
       </section>
 

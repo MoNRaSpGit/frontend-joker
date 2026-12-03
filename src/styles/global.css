@@ -19,3 +19,8 @@
 @import "./joker/delivery.css";
 @import "./joker/mes.css";
 @import "./joker/payment-methods.css";
+
+/* Pagos del mostrador en el Panel del admin (03/12/2026): resaltado, para que
+   se note que es otra lista distinta de "Gastos del administrador". */
+.joker-panel--mostrador-pagos { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.08); }
+.joker-panel--mostrador-pagos .joker-eyebrow { color: #d97706; }
