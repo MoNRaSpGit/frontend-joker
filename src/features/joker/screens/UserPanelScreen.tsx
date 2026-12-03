@@ -4,16 +4,13 @@ import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
 import { PaymentMethodChip } from "../components/PaymentMethodChip";
 import { SelectClientModal } from "../components/SelectClientModal";
 import { usePaymentMethodEditor } from "../hooks/usePaymentMethodEditor";
-import { getCourierCashSummary, listCurrentPeriodOrders, updateOrder } from "../joker.api";
+import { addCourierCashMovement, getCourierCashSummary, listCurrentPeriodOrders, updateOrder } from "../joker.api";
 import { isPersistedComboComponentLine, JOKER_PAYMENT_METHOD_LABELS } from "../joker.types";
 import type { JokerClient, JokerCourier, JokerCourierCashSummary, JokerOrderRecord } from "../joker.types";
 import {
-  MEDALS,
-  MEDAL_CLASSES,
   MOVEMENTS_PREVIEW_COUNT,
   PAYMENT_METHODS,
   buildPaymentTotals,
-  buildRanking,
   formatDateTime,
   formatPrice,
   getDisplayCustomerName,
@@ -27,7 +24,8 @@ type UserPanelScreenProps = {
 };
 
 // Version del Panel para el rol Usuario: mismo resumen del turno (vendido,
-// ganancia, tipos de pago, movimientos, ranking) que el del Administrador,
+// ganancia, tipos de pago, movimientos) que el del Administrador (03/12/2026:
+// el ranking se cambio por "Pagos" del mostrador),
 // e igual que ahi puede eliminar un pedido propio (ej: el cliente se
 // arrepintio) -- misma cascada de siempre (stock devuelto, cuenta
 // corriente/caja recalculadas solas al recalcular el total en $0, ver
@@ -52,6 +50,12 @@ export function UserPanelScreen({ couriers, clients, onAccountEntryRegistered }:
   const [profitRatePercent] = useState(getStoredProfitRatePercent);
   const [pendingDeleteOrder, setPendingDeleteOrder] = useState<JokerOrderRecord | null>(null);
   const [isDeletingOrder, setIsDeletingOrder] = useState(false);
+  // Pagos del mostrador (03/12/2026): pan, muzzarella, etc. Se guardan como
+  // "gasto" de la caja de Mostrador (lo mismo que carga el admin en Delivery),
+  // asi que bajan la caja actual.
+  const [paymentAmountInput, setPaymentAmountInput] = useState("");
+  const [paymentDetailInput, setPaymentDetailInput] = useState("");
+  const [isSavingPaymentOut, setIsSavingPaymentOut] = useState(false);
   const {
     editingPaymentOrderId,
     setEditingPaymentOrderId,
@@ -125,14 +129,35 @@ export function UserPanelScreen({ couriers, clients, onAccountEntryRegistered }:
     }
   }
 
+  async function handleAddPayment() {
+    if (!mostrador) return;
+    const amount = Number(paymentAmountInput);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error("Poné un monto válido.");
+      return;
+    }
+    setIsSavingPaymentOut(true);
+    try {
+      const summary = await addCourierCashMovement(mostrador.id, "gasto", amount, paymentDetailInput.trim() || undefined);
+      setCashSummary(summary);
+      setPaymentAmountInput("");
+      setPaymentDetailInput("");
+      toast.success("Pago registrado.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo registrar el pago.");
+    } finally {
+      setIsSavingPaymentOut(false);
+    }
+  }
+
   const totalVendido = orders.reduce((sum, order) => sum + order.total, 0);
   const ganancia = totalVendido * (profitRatePercent / 100);
-  const ranking = buildRanking(orders);
   const paymentTotals = buildPaymentTotals(orders);
   // Plata que el Usuario le fue entregando al local durante el turno (ver
   // "Registrar entrega" en Delivery, del lado del Administrador) -- antes
   // solo quedaba anotado ahi, el Usuario no tenia forma de ver cuanto ya
   // habia entregado.
+  const paymentOutMovements = (cashSummary?.movements ?? []).filter((movement) => movement.type === "gasto");
   const handoverMovements = (cashSummary?.movements ?? []).filter((movement) => movement.type === "entrega");
   const visibleOrders = showAllMovements ? orders : orders.slice(0, MOVEMENTS_PREVIEW_COUNT);
   const hasHiddenMovements = orders.length > MOVEMENTS_PREVIEW_COUNT;
@@ -340,23 +365,54 @@ export function UserPanelScreen({ couriers, clients, onAccountEntryRegistered }:
           <section className="joker-panel">
             <div className="joker-panel__heading">
               <p className="joker-eyebrow">Mostrador</p>
-              <h2>Productos mas vendidos</h2>
+              <h2>Pagos</h2>
             </div>
 
-            {ranking.length ? (
-              <ul className="joker-order-list">
-                {ranking.map((entry, index) => (
-                  <li key={entry.productName} className="joker-order-item">
-                    <div className="joker-order-item__info">
-                      <span className={`joker-qty-badge ${MEDAL_CLASSES[index] ?? ""}`}>{MEDALS[index] ?? `#${index + 1}`}</span>
-                      <strong>{entry.productName}</strong>
-                    </div>
-                    <span className="joker-qty-badge">{entry.quantity}</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="joker-delivery-cash-form">
+              <label className="joker-form-field">
+                <span>Monto</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={paymentAmountInput}
+                  onChange={(event) => setPaymentAmountInput(event.target.value)}
+                  placeholder="Ej: 500"
+                />
+              </label>
+              <label className="joker-form-field">
+                <span>Qué se pagó</span>
+                <input type="text" value={paymentDetailInput} onChange={(event) => setPaymentDetailInput(event.target.value)} placeholder="Ej: Pan, muzzarella" />
+              </label>
+              <button
+                type="button"
+                className="joker-button joker-button--dark joker-button--auto"
+                disabled={isSavingPaymentOut || !paymentAmountInput}
+                onClick={() => void handleAddPayment()}
+              >
+                {isSavingPaymentOut ? "Guardando..." : "Registrar pago"}
+              </button>
+            </div>
+
+            {paymentOutMovements.length ? (
+              <>
+                <ul className="joker-order-list">
+                  {paymentOutMovements.map((movement) => (
+                    <li key={movement.id} className="joker-order-item joker-order-item--flat">
+                      <span>
+                        🧾 {movement.description || "Pago"} · {formatDateTime(movement.createdAt)}
+                      </span>
+                      <span className="joker-order-item__excluded">{formatPrice(movement.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="joker-stat-tile">
+                  <span className="joker-stat-tile__label">Total pagos</span>
+                  <strong className="joker-stat-tile__value">{formatPrice(cashSummary?.expensesTotal ?? 0)}</strong>
+                </div>
+              </>
             ) : (
-              <p className="joker-empty-state">Todavia no hiciste ventas en este turno.</p>
+              <p className="joker-empty-state">Todavia no registraste pagos en este turno.</p>
             )}
           </section>
         </>
