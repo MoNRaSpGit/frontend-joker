@@ -10,7 +10,7 @@ type CourierResponse = {
 };
 
 export async function listCouriers(): Promise<CourierListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/couriers`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/couriers`, { cache: "no-cache" });
   return readJson<CourierListResponse>(response);
 }
 
@@ -38,7 +38,7 @@ export async function settleCourier(courierId: number, hourlyRate?: number, hour
 }
 
 export async function getCourierCashSummary(courierId: number): Promise<JokerCourierCashSummary> {
-  const response = await fetch(`${API_BASE_URL}/joker/couriers/${courierId}/cash-summary`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/couriers/${courierId}/cash-summary`, { cache: "no-cache" });
   return readJson<JokerCourierCashSummary>(response);
 }
 

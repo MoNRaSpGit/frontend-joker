@@ -105,7 +105,7 @@ export async function updateOrder(
 // distincion la hace el backend (ver JokerOrdersService#listCurrentPeriodOrders).
 export async function listCurrentPeriodOrders(courierId?: number): Promise<OrderListResponse> {
   const params = courierId ? `?courierId=${courierId}` : "";
-  const response = await fetch(`${API_BASE_URL}/joker/orders/current-period${params}`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/orders/current-period${params}`, { cache: "no-cache" });
   return readJson<OrderListResponse>(response);
 }
 
@@ -121,7 +121,7 @@ export async function listOrdersByDate(date: string): Promise<OrderListResponse>
 // Pedidos de mostrador (rol Usuario) en espera de que el Administrador los
 // acepte o rechace.
 export async function listPendingOrders(): Promise<OrderListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/orders/pending`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/orders/pending`, { cache: "no-cache" });
   return readJson<OrderListResponse>(response);
 }
 

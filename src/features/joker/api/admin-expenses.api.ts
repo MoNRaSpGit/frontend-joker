@@ -14,7 +14,7 @@ type AdminExpenseResponse = {
 // de ventas -- ver ListJokerAdminExpensesDto en el backend.
 export async function listAdminExpenses(date?: string): Promise<AdminExpenseListResponse> {
   const url = date ? `${API_BASE_URL}/joker/admin-expenses?date=${date}` : `${API_BASE_URL}/joker/admin-expenses`;
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, { cache: "no-cache" });
   return readJson<AdminExpenseListResponse>(response);
 }
 

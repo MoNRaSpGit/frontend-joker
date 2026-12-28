@@ -10,7 +10,7 @@ type AccountEntryResponse = {
 };
 
 export async function listAccountEntries(): Promise<AccountEntryListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/account-entries`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/account-entries`, { cache: "no-cache" });
   return readJson<AccountEntryListResponse>(response);
 }
 
@@ -71,7 +71,7 @@ export async function createAccountPayment(clientId: number, amount: number): Pr
 // listado (boletas abiertas menos pagos abiertos), igual que
 // listAccountEntries.
 export async function listOpenAccountPayments(): Promise<AccountPaymentListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/account-payments`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/account-payments`, { cache: "no-cache" });
   return readJson<AccountPaymentListResponse>(response);
 }
 

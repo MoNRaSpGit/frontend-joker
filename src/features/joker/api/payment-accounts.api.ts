@@ -16,7 +16,7 @@ export type JokerPaymentAccountInput = {
 };
 
 export async function listPaymentAccounts(): Promise<PaymentAccountListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/payment-methods`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/payment-methods`, { cache: "no-cache" });
   return readJson<PaymentAccountListResponse>(response);
 }
 

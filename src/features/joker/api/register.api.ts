@@ -2,7 +2,7 @@ import { API_BASE_URL, readJson } from "./shared";
 import type { JokerRegisterCloseSummary, JokerRegisterState } from "../joker.types";
 
 export async function getRegisterState(): Promise<JokerRegisterState> {
-  const response = await fetch(`${API_BASE_URL}/joker/register/state`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/register/state`, { cache: "no-cache" });
   return readJson<JokerRegisterState>(response);
 }
 

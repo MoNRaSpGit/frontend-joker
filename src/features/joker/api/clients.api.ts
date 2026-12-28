@@ -16,7 +16,7 @@ export type JokerClientInput = {
 };
 
 export async function listClients(): Promise<ClientListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/clients`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/clients`, { cache: "no-cache" });
   return readJson<ClientListResponse>(response);
 }
 

@@ -10,7 +10,7 @@ type StockItemResponse = {
 };
 
 export async function listStockItems(): Promise<StockItemListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/stock-items`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/stock-items`, { cache: "no-cache" });
   return readJson<StockItemListResponse>(response);
 }
 

@@ -20,7 +20,7 @@ export type JokerProductInput = {
 };
 
 export async function listProducts(): Promise<ProductListResponse> {
-  const response = await fetch(`${API_BASE_URL}/joker/products`, { cache: "no-store" });
+  const response = await fetch(`${API_BASE_URL}/joker/products`, { cache: "no-cache" });
   return readJson<ProductListResponse>(response);
 }
 
